@@ -42,14 +42,16 @@ Return ONLY valid JSON with these exact keys:
   "contenido_html": "Well-structured HTML using <h2>, <p>, and <ul><li> tags, at least 650 words, helpful tips, no <html> or <body> tags"
 }`;
 
-  const resIA = await fetch('https://models.inference.ai.azure.com/chat/completions', {
+  const resIA = await fetch('https://models.github.ai/inference/chat/completions', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${TOKEN_IA}`,
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      model: 'gpt-4o-mini',
+      model: 'openai/gpt-4o-mini',
       messages: [{ role: 'user', content: prompt }],
       response_format: { type: 'json_object' }
     })
