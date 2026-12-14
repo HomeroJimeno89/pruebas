@@ -5,10 +5,6 @@ on:
     - cron: '0 13,21 * * *'
   workflow_dispatch:
 
-permissions:
-  contents: read
-  models: read
-
 jobs:
   generar:
     runs-on: ubuntu-latest
@@ -22,4 +18,4 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MI_TOKEN_IA: ${{ secrets.MI_TOKEN_IA }}
