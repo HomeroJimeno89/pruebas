@@ -5,7 +5,7 @@ const supabase = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
+const TOKEN_IA = process.env.MI_TOKEN_IA;
 const NICHO = "Smart Home Organization, Space-Saving Ideas & Practical Household Hacks";
 
 function crearSlug(texto) {
@@ -34,14 +34,14 @@ Return ONLY valid JSON with these exact keys:
   "contenido_html": "Well-structured HTML using <h2>, <p>, and <ul><li> tags, at least 650 words, helpful tips, no <html> or <body> tags"
 }`;
 
-  const res = await fetch('https://models.inference.ai.azure.com/chat/completions', {
+  const res = await fetch('https://models.github.ai/inference/chat/completions', {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${GITHUB_TOKEN}`,
+      'Authorization': `Bearer ${TOKEN_IA}`,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      model: 'gpt-4o-mini',
+      model: 'openai/gpt-4o-mini',
       messages: [{ role: 'user', content: prompt }],
       response_format: { type: 'json_object' }
     })
@@ -49,7 +49,7 @@ Return ONLY valid JSON with these exact keys:
 
   const json = await res.json();
   const rawText = json.choices?.[0]?.message?.content;
-  if (!rawText) throw new Error("Sin respuesta de GitHub Models: " + JSON.stringify(json));
+  if (!rawText) throw new Error("Respuesta inesperada de la IA: " + JSON.stringify(json));
 
   const articulo = JSON.parse(rawText);
   const slug = crearSlug(articulo.titulo);
@@ -66,7 +66,7 @@ Return ONLY valid JSON with these exact keys:
   });
 
   if (error) throw error;
-  console.log("Artículo publicado:", articulo.titulo);
+  console.log("Artículo publicado con éxito:", articulo.titulo);
 }
 
 run().catch(err => {
