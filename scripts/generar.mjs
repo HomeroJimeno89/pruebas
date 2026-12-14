@@ -1,10 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
-
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-);
-
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const TOKEN_IA = process.env.MI_TOKEN_IA;
 const NICHO = "Smart Home Organization, Space-Saving Ideas & Practical Household Hacks";
 
@@ -16,14 +11,27 @@ function crearSlug(texto) {
 }
 
 async function run() {
-  const { data: existentes } = await supabase
-    .from('articulos')
-    .select('titulo')
-    .order('creado_at', { ascending: false })
-    .limit(25);
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY || !TOKEN_IA) {
+    throw new Error("Faltan variables de entorno: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY o MI_TOKEN_IA");
+  }
 
-  const listaEvitar = (existentes || []).map(a => a.titulo).join(' | ');
+  // 1. Obtener últimos 25 títulos para evitar duplicados (REST API de Supabase)
+  const resExistentes = await fetch(
+    `${SUPABASE_URL}/rest/v1/articulos?select=titulo&order=creado_at.desc&limit=25`,
+    {
+      headers: {
+        'apikey': SUPABASE_SERVICE_KEY,
+        'Authorization': `Bearer ${SUPABASE_SERVICE_KEY}`
+      }
+    }
+  );
 
+  const existentes = resExistentes.ok ? await resExistentes.json() : [];
+  const listaEvitar = Array.isArray(existentes)
+    ? existentes.map(a => a.titulo).join(' | ')
+    : '';
+
+  // 2. Pedir artículo estructurado en JSON a GitHub Models
   const prompt = `You are a viral lifestyle & home editor. Write 1 original, highly engaging, practical listicle article in English about: ${NICHO}.
 Do NOT repeat any of these existing titles: [${listaEvitar}].
 Return ONLY valid JSON with these exact keys:
@@ -34,7 +42,7 @@ Return ONLY valid JSON with these exact keys:
   "contenido_html": "Well-structured HTML using <h2>, <p>, and <ul><li> tags, at least 650 words, helpful tips, no <html> or <body> tags"
 }`;
 
-  const res = await fetch('https://models.github.ai/inference/chat/completions', {
+  const resIA = await fetch('https://models.github.ai/inference/chat/completions', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${TOKEN_IA}`,
@@ -47,25 +55,39 @@ Return ONLY valid JSON with these exact keys:
     })
   });
 
-  const json = await res.json();
-  const rawText = json.choices?.[0]?.message?.content;
-  if (!rawText) throw new Error("Respuesta inesperada de la IA: " + JSON.stringify(json));
+  const jsonIA = await resIA.json();
+  const rawText = jsonIA.choices?.[0]?.message?.content;
+  if (!rawText) throw new Error("Respuesta inesperada de la IA: " + JSON.stringify(jsonIA));
 
   const articulo = JSON.parse(rawText);
   const slug = crearSlug(articulo.titulo);
   const seed = encodeURIComponent(articulo.categoria.toLowerCase());
   const imagen_url = `https://picsum.photos/seed/${seed}-${Date.now()}/1200/675`;
 
-  const { error } = await supabase.from('articulos').insert({
-    slug,
-    titulo: articulo.titulo,
-    categoria: articulo.categoria,
-    resumen: articulo.resumen,
-    contenido_html: articulo.contenido_html,
-    imagen_url
+  // 3. Insertar artículo en Supabase vía REST API
+  const resInsert = await fetch(`${SUPABASE_URL}/rest/v1/articulos`, {
+    method: 'POST',
+    headers: {
+      'apikey': SUPABASE_SERVICE_KEY,
+      'Authorization': `Bearer ${SUPABASE_SERVICE_KEY}`,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=minimal'
+    },
+    body: JSON.stringify({
+      slug,
+      titulo: articulo.titulo,
+      categoria: articulo.categoria,
+      resumen: articulo.resumen,
+      contenido_html: articulo.contenido_html,
+      imagen_url
+    })
   });
 
-  if (error) throw error;
+  if (!resInsert.ok) {
+    const errText = await resInsert.text();
+    throw new Error(`Error al insertar en Supabase (${resInsert.status}): ${errText}`);
+  }
+
   console.log("Artículo publicado con éxito:", articulo.titulo);
 }
 
