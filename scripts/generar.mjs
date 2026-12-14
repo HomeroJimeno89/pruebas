@@ -42,22 +42,35 @@ Return ONLY valid JSON with these exact keys:
   "contenido_html": "Well-structured HTML using <h2>, <p>, and <ul><li> tags, at least 650 words, helpful tips, no <html> or <body> tags"
 }`;
 
-  const resIA = await fetch('https://models.github.ai/inference/chat/completions', {
+  const resIA = await fetch('https://models.inference.ai.azure.com/chat/completions', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${TOKEN_IA}`,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      model: 'openai/gpt-4o-mini',
+      model: 'gpt-4o-mini',
       messages: [{ role: 'user', content: prompt }],
       response_format: { type: 'json_object' }
     })
   });
 
-  const jsonIA = await resIA.json();
+  const rawBody = await resIA.text();
+  if (!resIA.ok) {
+    throw new Error(`Error de IA (${resIA.status}): ${rawBody}`);
+  }
+
+  let jsonIA;
+  try {
+    jsonIA = JSON.parse(rawBody);
+  } catch {
+    throw new Error(`La IA no devolvió JSON válido. Respuesta (${resIA.status}): ${rawBody}`);
+  }
+
   const rawText = jsonIA.choices?.[0]?.message?.content;
-  if (!rawText) throw new Error("Respuesta inesperada de la IA: " + JSON.stringify(jsonIA));
+  if (!rawText) {
+    throw new Error("Respuesta inesperada de la IA: " + JSON.stringify(jsonIA));
+  }
 
   const articulo = JSON.parse(rawText);
   const slug = crearSlug(articulo.titulo);
