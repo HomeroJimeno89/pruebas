@@ -38,12 +38,12 @@
   </footer>
 
   <script>
-    const SUPABASE_URL = "PEGA_AQUI_TU_PROJECT_URL";
-    const SUPABASE_ANON_KEY = "PEGA_AQUI_TU_ANON_PUBLIC_KEY";
+    const SUPABASE_URL = "https://aizqfdaaliokojieaqva.supabase.co/rest/v1/";
+    const SUPABASE_ANON_KEY = "sb_publishable_hR7tpCIk14UmqV4EEEJ7Yw_sXXa8MMN";
 
     async function cargarArticulos() {
       const contenedor = document.getElementById("articulos");
-      if (SUPABASE_URL.includes("PEGA_AQUI") || SUPABASE_ANON_KEY.includes("PEGA_AQUI")) {
+      if (SUPABASE_URL.includes("https://aizqfdaaliokojieaqva.supabase.co/rest/v1/") || SUPABASE_ANON_KEY.includes("sb_publishable_hR7tpCIk14UmqV4EEEJ7Yw_sXXa8MMN")) {
         contenedor.innerHTML = "<p>Configure SUPABASE_URL and SUPABASE_ANON_KEY in public/index.html.</p>";
         return;
       }
